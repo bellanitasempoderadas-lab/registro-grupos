@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registro de Grupos</title>
+
+<style>
+body { font-family: Arial; padding:10px; background:#f4f6f9; }
+.container { max-width:600px; margin:auto; background:#fff; padding:15px; border-radius:10px; }
+input, select, button { width:100%; padding:12px; margin-top:10px; font-size:16px; }
+h2 { text-align:center; }
+.admin { display:none; margin-top:20px; }
+table { width:100%; border-collapse: collapse; margin-top:10px; }
+th, td { border:1px solid #ccc; padding:8px; }
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>Registro de Grupos</h2>
+
+<form id="form">
+
+<select id="grupo">
+<option>Grupo A</option>
+<option>Grupo B</option>
+<option>Grupo C</option>
+<option>Grupo D</option>
+<option>Grupo E</option>
+<option>Grupo F</option>
+</select>
+
+<input type="text" id="nombre" placeholder="Nombres" required>
+<input type="text" id="apellido" placeholder="Apellidos" required>
+<input type="email" id="correo" placeholder="Correo" required>
+<input type="text" id="telefono" placeholder="WhatsApp" required>
+
+<button>Registrar</button>
+
+</form>
+
+<button onclick="loginAdmin()">Administrar</button>
+
+<div class="admin" id="adminPanel">
+
+<button onclick="cerrarAdmin()" style="background:red;">Cerrar cambios</button>
+<button onclick="exportar()">Exportar Excel</button>
+
+<table id="adminTabla"></table>
+
+</div>
+
+<div id="tabla"></div>
+
+</div>
+
+<script>
+
+let datos = JSON.parse(localStorage.getItem("datos")) || [];
+
+form.addEventListener("submit", e=>{
+    e.preventDefault();
+
+    datos.push({
+        id: Date.now(),
+        grupo: grupo.value,
+        nombre: nombre.value,
+        apellido: apellido.value,
+        correo: correo.value,
+        telefono: telefono.value
+    });
+
+    localStorage.setItem("datos", JSON.stringify(datos));
+
+    form.reset();
+    mostrar();
+});
+
+function mostrar(){
+    let html = "";
+
+    ["Grupo A","Grupo B","Grupo C","Grupo D","Grupo E","Grupo F"].forEach(g=>{
+        html += `<h4>${g}</h4><ul>`;
+        datos.filter(d=>d.grupo===g).forEach(d=>{
+            html += `<li>${d.nombre} ${d.apellido}</li>`;
+        });
+        html += "</ul>";
+    });
+
+    tabla.innerHTML = html;
+}
+
+function loginAdmin(){
+    let clave = prompt("Clave admin:");
+    if(clave === "admin123"){
+        adminPanel.style.display = "block";
+        cargarAdmin();
+    } else {
+        alert("Acceso denegado");
+    }
+}
+
+function cerrarAdmin(){
+    adminPanel.style.display = "none";
+    adminTabla.innerHTML = "";
+}
+
+function cargarAdmin(){
+    let html = "<tr><th>Nombre</th><th>Grupo</th><th>Acción</th></tr>";
+
+    datos.forEach(d=>{
+        html += `<tr>
+        <td>${d.nombre} ${d.apellido}</td>
+        <td>
+            <select onchange="cambiar(${d.id}, this.value)">
+                ${["Grupo A","Grupo B","Grupo C","Grupo D","Grupo E","Grupo F"]
+                .map(g=>`<option ${d.grupo===g?"selected":""}>${g}</option>`).join("")}
+            </select>
+        </td>
+        <td><button onclick="eliminar(${d.id})">Eliminar</button></td>
+        </tr>`;
+    });
+
+    adminTabla.innerHTML = html;
+}
+
+function cambiar(id, grupoNuevo){
+    datos = datos.map(d=> d.id===id ? {...d, grupo:grupoNuevo} : d);
+    localStorage.setItem("datos", JSON.stringify(datos));
+    mostrar();
+    cargarAdmin();
+}
+
+function eliminar(id){
+    datos = datos.filter(d=>d.id!==id);
+    localStorage.setItem("datos", JSON.stringify(datos));
+    mostrar();
+    cargarAdmin();
+}
+
+function exportar(){
+    let csv = "Grupo,Nombre,Apellido,Correo,WhatsApp\n";
+    datos.forEach(d=>{
+        csv += `${d.grupo},${d.nombre},${d.apellido},${d.correo},${d.telefono}\n`;
+    });
+
+    let blob = new Blob([csv]);
+    let a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "datos.csv";
+    a.click();
+}
+
+mostrar();
+
+</script>
+
+</body>
+</html>
